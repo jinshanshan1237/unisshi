@@ -76,21 +76,25 @@ fn handle_queries(queries: Option<&[Query]>, report: &mut String) {
 	report.push_str("\n");
 }
 
-fn get_thought() -> String {
+fn get_thought() -> Option<String> {
 	let text = input("Any thoughts?")
 		.expect_or_exit("Failed to get input");
+	if text.is_empty() {
+		return None;
+	}
 	let timestamp = Local::now()
 		.format("%H:%M")
 		.to_string();
 	let result = format!("[{}]: {}\n", timestamp, text);
 
-	return result;
+	return Some(result);
 }
 
 fn handle_thought(report: &mut String) {
-	let thought = get_thought();
-
-	report.push_str(&format!("## Thoughts\n{}", thought));
+	report.push_str("## Thoughts\n");
+	if let Some(thought) = get_thought() {
+		report.push_str(&thought);
+	}
 }
 
 fn get_template(diary_dir: &str) -> Option<Template> {
@@ -149,7 +153,7 @@ fn main() {
 		Commands::Thought => {
 			let mut report = get_report(&diary_dir, &current_date)
 				.expect_or_exit("Unable to find today's report");
-			let thought = get_thought();
+			let Some(thought) = get_thought() else { return; };
 
 			report.push_str(&thought);
 			write_report(&report, &diary_dir, &current_date)
